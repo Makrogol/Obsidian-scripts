@@ -4,6 +4,7 @@ import sys
 
 from pathlib import Path
 from selenium import webdriver
+from selenium.common import NoSuchElementException
 from selenium.webdriver.common.by import By
 from selenium.webdriver.chrome.options import Options
 
@@ -78,14 +79,22 @@ def main():
     print('Successfully created chrome webdriver')
     driver.get(args.link)
     anime_element.title = driver.find_element(By.XPATH, TITLE_XPATH).text
-    view_list_button = driver.find_element(By.XPATH, VIEW_LIST_BUTTON_XPATH)
-    driver.execute_script("arguments[0].click();", view_list_button)
-    view_list_bordered = driver.find_element(By.XPATH, VIEW_LIST_BORDERED_XPATH)
-    print('Successfully find all elements on the page')
-    for el in view_list_bordered.find_elements(By.TAG_NAME, 'a'):
+
+    try:
+        view_list_button = driver.find_element(By.XPATH, VIEW_LIST_BUTTON_XPATH)
+        driver.execute_script("arguments[0].click();", view_list_button)
+        view_list_bordered = driver.find_element(By.XPATH, VIEW_LIST_BORDERED_XPATH)
+        print('Successfully find all elements on the page')
+        for el in view_list_bordered.find_elements(By.TAG_NAME, 'a'):
+            anime_season = AnimeSeason()
+            anime_season.title = el.text
+            anime_season.link = el.get_attribute('href')
+            anime_element.seasons.append(anime_season)
+    except NoSuchElementException:
+        print('Could not find any elements on the page, it is mean that anime has only one season')
         anime_season = AnimeSeason()
-        anime_season.title = el.text
-        anime_season.link = el.get_attribute('href')
+        anime_season.title = anime_element.title
+        anime_season.link = args.link
         anime_element.seasons.append(anime_season)
 
     anime_element.write_to_file()
