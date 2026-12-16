@@ -22,7 +22,7 @@ TITLE_XPATH = "//h1[contains(@itemprop, 'name')]"
 VIEW_LIST_BUTTON_XPATH = "//div[contains(@id, 'view-list-button')]"
 VIEW_LIST_BORDERED_XPATH = "//div[contains(@class, 'view-list bordered')]"
 
-YUMMYANIME_CATALOG_ITEM_LINK = 'https://old.yummyani.me/catalog/item/'
+YUMMYANIME_CATALOG_ITEM_LINKS = ['https://old.yummyani.me/catalog/item/', 'https://old.yummy-ani.me/catalog/item/']
 
 EXCLUDED_SYMBOLS_IN_FILE_NAMES = ['*', '\"', '\\', '/', '<', '>', ':', '|', '?']
 EXCLUDED_SYMBOLS_REG_EXP = r'[*\\"\/\<\>:\|?]'
@@ -66,7 +66,7 @@ def parse_arguments() -> argparse.Namespace:
 
 def main():
     args = parse_arguments()
-    if not hasattr(args, 'link') or not args.link.startswith(YUMMYANIME_CATALOG_ITEM_LINK):
+    if not hasattr(args, 'link') or not any(args.link.startswith(start_link) for start_link in YUMMYANIME_CATALOG_ITEM_LINKS):
         print(
             "You don't set a link, or set a wrong link (which one don't start with https://old.yummyani.me/catalog/item/)")
         exit()
