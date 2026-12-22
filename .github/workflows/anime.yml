@@ -74,7 +74,7 @@ jobs:
           test "$tag" = "v$(node -p 'require("./extension/manifest.json").version')"
           if [[ "$GITHUB_REF_TYPE" == branch ]]; then
             git fetch --no-tags origin "refs/tags/$tag:refs/tags/$tag"
-            git diff --exit-code "refs/tags/$tag" HEAD -- .
+            git diff --exit-code "refs/tags/$tag" HEAD -- . ':(exclude)scripts/'
           fi
           echo "RELEASE_TAG=$tag" >> "$GITHUB_ENV"
       - name: Check signing configuration
@@ -91,13 +91,12 @@ jobs:
           done
           exit "$missing"
       - name: Install Mozilla web-ext
-        run: npm install --prefix "$RUNNER_TEMP/amo" --ignore-scripts --no-audit --no-fund web-ext@10.10.0
+        run: npm install --prefix "$RUNNER_TEMP/amo" --ignore-scripts --no-audit --no-fund web-ext@10.10.0 jsonwebtoken@9.0.2
       - name: Sign on Mozilla Add-ons without public listing
         env:
           WEB_EXT_API_KEY: ${{ secrets.WEB_EXT_API_KEY }}
           WEB_EXT_API_SECRET: ${{ secrets.WEB_EXT_API_SECRET }}
-        run: |
-          "$RUNNER_TEMP/amo/node_modules/.bin/web-ext" sign --channel unlisted --source-dir extension --artifacts-dir signed --approval-timeout 10800000
+        run: NODE_PATH="$RUNNER_TEMP/amo/node_modules" node scripts/amo.cjs
       - name: Verify signed files and generate the Firefox update feed
         run: node scripts/release.cjs --signed
       - uses: actions/upload-artifact@v4

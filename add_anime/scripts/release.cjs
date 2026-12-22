@@ -32,8 +32,9 @@ if (process.argv[2] === "--signed") {
     const input = path.join("signed", candidates[0]);
     const entries = execFileSync("unzip", ["-Z1", input], { encoding: "utf8" }).trim().split("\n");
     assert.ok(entries.includes("META-INF/mozilla.rsa") && entries.includes("META-INF/cose.sig"));
-    assert.deepEqual(entries.filter(k => !k.startsWith("META-INF/")).sort(), fs.readdirSync("extension").sort());
-    for (const name of fs.readdirSync("extension")) {
+    const sources = fs.readdirSync("extension").filter(name => name !== ".amo-upload-uuid");
+    assert.deepEqual(entries.filter(k => !k.startsWith("META-INF/")).sort(), sources.sort());
+    for (const name of sources) {
         const bytes = execFileSync("unzip", ["-p", input, name]);
         if (name === "manifest.json") assert.deepEqual(JSON.parse(bytes.toString()), manifest);
         else assert.deepEqual(bytes, fs.readFileSync(path.join("extension", name)));
