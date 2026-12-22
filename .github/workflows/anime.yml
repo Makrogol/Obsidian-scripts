@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, windows-latest]
+        os: [macos-15-intel, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v6
@@ -53,7 +53,7 @@ jobs:
           if-no-files-found: error
 
   release:
-    if: github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
+    if: startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/heads/anime/release/v')
     needs: [test, package]
     runs-on: ubuntu-latest
     permissions:
@@ -68,6 +68,15 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
+      - name: Verify the original release tag before signing
+        run: |
+          tag="${GITHUB_REF_NAME##*/}"
+          test "$tag" = "v$(node -p 'require("./extension/manifest.json").version')"
+          if [[ "$GITHUB_REF_TYPE" == branch ]]; then
+            git fetch --no-tags origin "refs/tags/$tag:refs/tags/$tag"
+            git diff --exit-code "refs/tags/$tag" HEAD -- .
+          fi
+          echo "RELEASE_TAG=$tag" >> "$GITHUB_ENV"
       - name: Install Mozilla web-ext
         run: npm install --prefix "$RUNNER_TEMP/amo" --ignore-scripts --no-audit --no-fund web-ext@10.10.0
       - name: Sign on Mozilla Add-ons without public listing
@@ -91,6 +100,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --latest \
-            --title "Anime to Obsidian $GITHUB_REF_NAME" \
+          gh release create "$RELEASE_TAG" dist/* --verify-tag --latest \
+            --title "Anime to Obsidian $RELEASE_TAG" \
             --notes "Установите XPI в Firefox и распакуйте архив помощника для вашей ОС. Инструкция — в README.md внутри архива."
