@@ -26,10 +26,17 @@ function setup(directory) {
             executeScript: async ({ func }) => [{ result: await func() }]
         },
         runtime: {
+            onInstalled: { addListener: fn => state.installed = fn },
+            getURL: name => "moz-extension://local/" + name,
+            getManifest: () => manifest,
             sendNativeMessage: async (name, page) => {
                 assert.equal(name, "anime_to_obsidian");
+                if (page.action === "updateHelper") {
+                    state.update = page;
+                    return { helperVersion: page.version };
+                }
                 state.writes++;
-                return saveNote(page, directory);
+                return { ...saveNote(page, directory), helperVersion: state.version };
             }
         }
     };
@@ -44,9 +51,36 @@ function setup(directory) {
             return state.links;
         }
     };
-    vm.runInNewContext(source, { browser, location: state, document, setTimeout: fn => fn() });
+    const fetch = async address => {
+        assert.equal(address, "moz-extension://local/helper.json");
+        return { json: async () => ({ version: manifest.version, macos: "a".repeat(64), windows: "b".repeat(64) }) };
+    };
+    vm.runInNewContext(source, { browser, location: state, document, fetch, setTimeout: fn => fn() });
     return state;
 }
+
+test("Firefox upgrade sends only the bundled version and checksums to the helper", async () => {
+    const state = setup();
+    await state.installed({ reason: "install" });
+    assert.equal(state.update, undefined);
+    await state.installed({ reason: "update" });
+    assert.deepEqual({ ...state.update }, {
+        action: "updateHelper", version: manifest.version, macos: "a".repeat(64), windows: "b".repeat(64)
+    });
+    assert.equal(state.writes, 0);
+});
+
+test("a missed upgrade retries after a successful save without delaying or duplicating it", async t => {
+    const directory = fs.mkdtempSync(path.join(os.tmpdir(), "anime-"));
+    t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
+    const state = setup(directory);
+    state.version = "1.1.9";
+    await state.click();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(state.badge, "NEW");
+    assert.equal(state.update.version, manifest.version);
+    assert.equal(state.writes, 1);
+});
 
 test("single season, repeat click, update from another season and duplicate protection", async () => {
     const directory = fs.mkdtempSync(path.join(os.tmpdir(), "anime-"));

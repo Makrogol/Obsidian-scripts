@@ -17,13 +17,12 @@ if (process.env.GITHUB_REF_TYPE === "tag") assert.equal(process.env.GITHUB_REF_N
 
 const dist = path.resolve("dist");
 fs.mkdirSync(dist, { recursive: true });
-const assets = ["host.cjs", "settings.cjs", "notes.cjs", "install.cjs", "extension/manifest.json", "extension/catalog.js", "README.md"];
-for (const [platform, installer] of [["windows", "install.cmd"], ["macos", "install.command"]]) {
+const helper = { version };
+for (const platform of ["windows", "macos"]) {
     const archive = path.join(dist, "anime-helper-" + platform + "-" + version + ".zip");
-    fs.rmSync(archive, { force: true });
-    execFileSync("zip", ["-X", archive, installer, ...assets]);
-    execFileSync("unzip", ["-t", archive]);
+    helper[platform] = createHash("sha256").update(fs.readFileSync(archive)).digest("hex");
 }
+fs.writeFileSync("extension/helper.json", JSON.stringify(helper, null, 2) + "\n");
 
 const file = "anime-to-obsidian-" + version + ".xpi";
 if (process.argv[2] === "--signed") {

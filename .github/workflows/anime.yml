@@ -18,6 +18,7 @@ defaults:
 
 jobs:
   test:
+    needs: package
     strategy:
       fail-fast: false
       matrix:
@@ -31,6 +32,10 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
+      - uses: actions/download-artifact@v5
+        with:
+          name: anime-packages
+          path: add_anime/dist
       - run: node --test
 
   package:
@@ -43,13 +48,15 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
+      - run: node scripts/bundle.cjs
       - run: node scripts/release.cjs
       - run: npx --yes web-ext@10.10.0 lint --source-dir extension --self-hosted
-      - run: npx --yes web-ext@10.10.0 build --source-dir extension --artifacts-dir dist
+      - run: npx --yes web-ext@10.10.0 build --source-dir extension
       - uses: actions/upload-artifact@v4
         with:
           name: anime-packages
-          path: add_anime/dist/*.zip
+          path: add_anime/dist/anime-helper-*.zip
+          compression-level: 0
           if-no-files-found: error
 
   release:
@@ -90,6 +97,12 @@ jobs:
             fi
           done
           exit "$missing"
+      - uses: actions/download-artifact@v5
+        with:
+          name: anime-packages
+          path: add_anime/dist
+      - name: Pin tested helper checksums in the extension
+        run: node scripts/release.cjs
       - name: Install Mozilla web-ext
         run: npm install --prefix "$RUNNER_TEMP/amo" --ignore-scripts --no-audit --no-fund web-ext@10.10.0 jsonwebtoken@9.0.2
       - name: Sign on Mozilla Add-ons without public listing
@@ -103,6 +116,7 @@ jobs:
         with:
           name: signed-release
           path: add_anime/dist/
+          compression-level: 0
           if-no-files-found: error
       - name: Publish signed extension, installers and updates.json
         env:
@@ -110,4 +124,4 @@ jobs:
         run: |
           gh release create "$RELEASE_TAG" dist/* --verify-tag --latest \
             --title "Anime to Obsidian $RELEASE_TAG" \
-            --notes "Установите XPI в Firefox и распакуйте архив помощника для вашей ОС. Инструкция — в README.md внутри архива."
+            --notes "Установите XPI в Firefox. Для первой установки или перехода с 1.1.0 распакуйте ZIP вашей ОС и запустите install.cmd (Windows) или install.command (macOS). Node.js в комплекте. С версии 1.2.0 помощник обновляется автоматически вместе с расширением."

@@ -2,3 +2,5 @@
 *.xpi
 dist/
 signed/
+extension/helper.json
+web-ext-artifacts/

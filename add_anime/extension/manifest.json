@@ -1,7 +1,7 @@
 {
     "manifest_version": 3,
     "name": "Anime to Obsidian",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "description": "Сохраняет аниме с YummyAnime и дописывает новые сезоны в Obsidian.",
     "permissions": ["activeTab", "scripting", "nativeMessaging"],
     "icons": { "48": "icon.svg", "96": "icon.svg" },
@@ -14,7 +14,7 @@
         "open_in_tab": true
     },
     "background": {
-        "scripts": ["catalog.js", "page.js", "background.js"]
+        "scripts": ["catalog.js", "page.js", "helper.js", "background.js"]
     },
     "browser_specific_settings": {
         "gecko": {

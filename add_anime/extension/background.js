@@ -1,5 +1,20 @@
 const busy = new Set();
 let pending = Promise.resolve();
+let nextRetry = 0;
+
+async function tryUpdate() {
+    if (Date.now() < nextRetry) return;
+    nextRetry = Date.now() + 15 * 60 * 1000;
+    try {
+        await updateHelper();
+    } catch (error) {
+        console.warn(error.message);
+    }
+}
+
+browser.runtime.onInstalled.addListener(({ reason }) => {
+    if (reason === "update") return tryUpdate();
+});
 
 async function showStatus(tabId, text, color, title) {
     await Promise.all([
@@ -10,7 +25,8 @@ async function showStatus(tabId, text, color, title) {
 }
 
 async function save(page) {
-    const request = pending.then(() => browser.runtime.sendNativeMessage("anime_to_obsidian", page));
+    const { title, url, seasons } = page;
+    const request = pending.then(() => browser.runtime.sendNativeMessage("anime_to_obsidian", { title, url, seasons }));
     pending = request.catch(() => {});
     try {
         return await request;
@@ -34,6 +50,7 @@ browser.action.onClicked.addListener(async tab => {
             throw new Error("Не удалось прочитать карточку. Повтори попытку.");
         }
         const result = await save(page);
+        if (needsUpdate(result.helperVersion)) tryUpdate();
         if (result.error) throw new Error(result.error);
         if (result.status === "created") {
             await showStatus(tabId, "NEW", "#08774d", "Создана заметка «" + result.name + "»");
