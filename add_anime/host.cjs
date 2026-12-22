@@ -1,8 +1,9 @@
-#!/opt/homebrew/bin/node
 const fs = require("node:fs");
 const path = require("node:path");
 const { planUpdate } = require("./notes.cjs");
 const { getVault, setVault } = require("./settings.cjs");
+const { updateHelper } = require("./updater.cjs");
+const { version } = require("./extension/manifest.json");
 
 function saveNote(page, directory) {
     if (!fs.lstatSync(directory).isDirectory()) throw new Error("Проверь путь к папке Аниме.");
@@ -50,7 +51,9 @@ async function main() {
     let response;
     try {
         const message = await readMessage(process.stdin);
-        if (message.action === "getVault") response = getVault();
+        if (message.action === "updateHelper") {
+            response = { helperVersion: await updateHelper(message) };
+        } else if (message.action === "getVault") response = getVault();
         else if (message.action === "setVault") response = setVault(message.vault);
         else response = saveNote(message, getVault().directory);
     } catch (error) {
@@ -63,7 +66,7 @@ async function main() {
         };
         response = { error: messages[error.code] ?? error.message };
     }
-    const body = Buffer.from(JSON.stringify(response));
+    const body = Buffer.from(JSON.stringify({ helperVersion: version, ...response }));
     const header = Buffer.alloc(4);
     header.writeUInt32LE(body.length);
     process.stdout.write(Buffer.concat([header, body]));

@@ -11,7 +11,7 @@ test("Firefox options load a path, show errors and save the user's correction", 
     const html = fs.readFileSync(path.join(folder, manifest.options_ui.page), "utf8");
     assert.ok(html.includes('src="options.js"') && html.includes('id="vault"'));
     const calls = [];
-    const elements = { "#vault": {}, button: {}, output: {}, form: {
+    const elements = { "#vault": {}, "#helper": {}, button: {}, output: {}, form: {
         addEventListener(name, fn) { this[name] = fn; }
     } };
     const browser = { runtime: { async sendNativeMessage(app, message) {
@@ -24,6 +24,7 @@ test("Firefox options load a path, show errors and save the user's correction", 
     const document = { querySelector: key => elements[key] };
     await vm.runInNewContext(fs.readFileSync(path.join(folder, "options.js"), "utf8"), { document, browser });
     assert.equal(elements["#vault"].value, "/old");
+    assert.match(elements["#helper"].textContent, /вручную/);
     for (const value of ["bad", " /new "]) {
         elements["#vault"].value = value;
         elements.form.submit({ preventDefault() {} });

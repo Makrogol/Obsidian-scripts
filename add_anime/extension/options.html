@@ -20,6 +20,7 @@
     aside { margin-top: 32px; border-top: 1px solid #92929266; padding-top: 16px }
     a { color: light-dark(#5834ad, #c0aaff) }
   </style>
+  <script defer src="helper.js"></script>
   <script defer src="options.js"></script>
 </head>
 <body>
@@ -34,7 +35,11 @@
       <button disabled>Проверить и сохранить</button>
       <output role="status" aria-live="polite">Проверяю подключение…</output>
     </form>
-    <aside>Для записи файлов нужен <a href="https://github.com/Makrogol/Obsidian-scripts/releases/latest" target="_blank" rel="noopener">локальный помощник</a>. После установки обнови эту страницу. Путь сохраняется только на этом устройстве.</aside>
+    <aside>
+      <div id="helper" role="status"></div>
+      <p>Скачай <a href="https://github.com/Makrogol/Obsidian-scripts/releases/latest" target="_blank" rel="noopener">помощник для Windows или macOS</a>, распакуй архив и запусти <code>install.cmd</code> или <code>install.command</code>. Обнови эту страницу. Node.js уже в комплекте.</p>
+      <p>Начиная с 1.2.0 помощник обновляется с расширением через GitHub Releases. Путь к хранилищу сохраняется только на этом устройстве.</p>
+    </aside>
   </main>
 </body>
 </html>
