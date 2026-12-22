@@ -1,0 +1,96 @@
+name: Anime to Obsidian
+
+on:
+  push:
+    branches: [master, 'anime/**']
+    tags: ['v*']
+    paths:
+      - 'add_anime/**'
+      - '.github/workflows/anime.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: add_anime
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: node --test
+
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: node scripts/release.cjs
+      - run: npx --yes web-ext@10.10.0 lint --source-dir extension
+      - run: npx --yes web-ext@10.10.0 build --source-dir extension --artifacts-dir dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: anime-packages
+          path: add_anime/dist/*.zip
+          if-no-files-found: error
+
+  release:
+    if: github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
+    needs: [test, package]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency: anime-release
+    timeout-minutes: 200
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Install Mozilla web-ext
+        run: npm install --prefix "$RUNNER_TEMP/amo" --ignore-scripts --no-audit --no-fund web-ext@10.10.0
+      - name: Sign on Mozilla Add-ons without public listing
+        env:
+          WEB_EXT_API_KEY: ${{ secrets.WEB_EXT_API_KEY }}
+          WEB_EXT_API_SECRET: ${{ secrets.WEB_EXT_API_SECRET }}
+        run: |
+          test -n "$WEB_EXT_API_KEY" && test -n "$WEB_EXT_API_SECRET" || {
+            echo "::error::Set WEB_EXT_API_KEY and WEB_EXT_API_SECRET in GitHub Actions secrets"
+            exit 1
+          }
+          "$RUNNER_TEMP/amo/node_modules/.bin/web-ext" sign --channel unlisted --source-dir extension --artifacts-dir signed --approval-timeout 10800000
+      - name: Verify signed files and generate the Firefox update feed
+        run: node scripts/release.cjs --signed
+      - uses: actions/upload-artifact@v4
+        with:
+          name: signed-release
+          path: add_anime/dist/
+          if-no-files-found: error
+      - name: Publish signed extension, installers and updates.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --latest \
+            --title "Anime to Obsidian $GITHUB_REF_NAME" \
+            --notes "Установите XPI в Firefox и распакуйте архив помощника для вашей ОС. Инструкция — в README.md внутри архива."

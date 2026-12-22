@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Настройки · Anime to Obsidian</title>
+  <link rel="icon" href="icon.svg">
+  <style>
+    :root { color-scheme: light dark; font: 16px/1.5 system-ui, sans-serif }
+    main { max-width: 580px; margin: 10vh auto; padding: 0 24px }
+    header { display: flex; align-items: center; gap: 12px; font-weight: 600 }
+    h1 { font-size: 1.65rem; margin: 32px 0 8px }
+    form { margin-top: 24px }
+    input, button { font: inherit; border-radius: 8px; padding: 10px 14px }
+    input { box-sizing: border-box; width: 100%; margin: 8px 0; border: 1px solid #98949e }
+    code, output { overflow-wrap: anywhere }
+    small, output { display: block }
+    button { margin: 20px 0 12px; background: #6540bc; color: white; border: 0; cursor: pointer }
+    button:disabled { opacity: .6; cursor: wait }
+    aside { margin-top: 32px; border-top: 1px solid #92929266; padding-top: 16px }
+    a { color: light-dark(#5834ad, #c0aaff) }
+  </style>
+  <script defer src="options.js"></script>
+</head>
+<body>
+  <main>
+    <header><img src="icon.svg" width="36" height="36" alt=""> Anime to Obsidian</header>
+    <h1>Хранилище Obsidian</h1>
+    <p>Укажи существующую корневую папку хранилища на этом компьютере. Заметки попадут в подпапку <strong>Аниме</strong>. Если её нет, помощник создаст её при сохранении настройки.</p>
+    <form>
+      <label for="vault">Полный путь к хранилищу</label>
+      <input id="vault" required autocomplete="off" spellcheck="false" disabled>
+      <small>macOS · <code>/Users/alex/Documents/Obsidian</code><br>Windows · <code>D:\Мои заметки</code></small>
+      <button disabled>Проверить и сохранить</button>
+      <output role="status" aria-live="polite">Проверяю подключение…</output>
+    </form>
+    <aside>Для записи файлов нужен <a href="https://github.com/Makrogol/Obsidian-scripts/releases/latest" target="_blank" rel="noopener">локальный помощник</a>. После установки обнови эту страницу. Путь сохраняется только на этом устройстве.</aside>
+  </main>
+</body>
+</html>
