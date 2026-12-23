@@ -42,12 +42,16 @@ function setup(directory) {
     };
     const document = {
         querySelector(selector) {
-            if (selector === 'h1[itemprop*="name"]') return { textContent: title };
-            if (selector === 'div[id*="view-list-button"]') return state.button;
+            if (selector === 'h1[itemprop*="name"]' && !state.modern) return { textContent: title };
+            if (selector === 'main [data-id] h1' && state.modern) return { textContent: state.modern };
+            if (selector === 'div[id*="view-list-button"]' && !state.modern) return state.button;
+            if (selector === 'main button[data-hotkey-id="viewingOrder"]' && state.modern) return state.button;
             return null;
         },
         querySelectorAll(selector) {
-            assert.equal(selector, 'div.view-list.bordered a[href*="/catalog/item/"]');
+            assert.equal(selector, state.modern && state.button
+                ? 'main button[data-hotkey-id="viewingOrder"] + * section ol > li a[href*="/catalog/item/"]'
+                : 'div.view-list.bordered a[href*="/catalog/item/"]');
             return state.links;
         }
     };
@@ -58,6 +62,52 @@ function setup(directory) {
     vm.runInNewContext(source, { browser, location: state, document, fetch, setTimeout: fn => fn() });
     return state;
 }
+
+test("modern release order includes the current title and recap, preserving a legacy note", async t => {
+    const directory = fs.mkdtempSync(path.join(os.tmpdir(), "anime-"));
+    t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
+    const file = path.join(directory, "Моя Готика.md");
+    const progress = 'Смотрю 7 серию\n<details><summary>1 сезон</summary>\n' +
+        '<a href="https://old.yummyani.me/catalog/item/gosik">Ссыль</a>\n</details>';
+    fs.writeFileSync(file, progress);
+    const state = setup(directory);
+    state.modern = "Готика: Рекап";
+    const first = "https://ru.yummyani.me/catalog/item/gosik";
+    const recap = "https://ru.yummyani.me/catalog/item/gotika-rekap";
+    state.href = recap;
+    state.button = { click: () => assert.fail("Already loaded") };
+    state.links = [{ href: first, textContent: "Готика" }, { href: recap + "?x=1", textContent: state.modern }];
+    await state.click();
+    assert.equal(state.badge, "+1");
+    const updated = fs.readFileSync(file, "utf8");
+    assert.ok(updated.startsWith(progress));
+    assert.ok(updated.includes("2 сезон; Готика: Рекап"));
+    assert.ok(updated.includes('href="' + recap + '"'));
+    state.href = first + "-2026-12-23#episodes";
+    state.modern = "Готика";
+    await state.click();
+    assert.equal(state.badge, "OK");
+    assert.equal(fs.readFileSync(file, "utf8"), updated);
+    assert.deepEqual(fs.readdirSync(directory), ["Моя Готика.md"]);
+});
+
+test("modern single film is saved once, but a pending order never becomes a single film", async t => {
+    const directory = fs.mkdtempSync(path.join(os.tmpdir(), "anime-"));
+    t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
+    const state = setup(directory);
+    state.href = "https://ru.yummyani.me/catalog/item/tvoe-imya";
+    state.modern = "Твоё имя";
+    state.button = { click() {} };
+    await state.click();
+    assert.equal(state.writes, 0);
+    assert.match(state.message, /не загрузился/);
+    state.button = null;
+    await state.click();
+    assert.equal(state.badge, "NEW");
+    const text = fs.readFileSync(path.join(directory, "Твоё имя.md"), "utf8");
+    assert.ok(text.includes("1 сезон; Твоё имя"));
+    assert.ok(text.includes('href="' + state.href + '"'));
+});
 
 test("Firefox upgrade sends only the bundled version and checksums to the helper", async () => {
     const state = setup();

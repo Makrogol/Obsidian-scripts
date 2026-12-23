@@ -1,10 +1,14 @@
 async function readAnime() {
     const url = location.href.split(/[?#]/)[0];
-    const title = document.querySelector('h1[itemprop*="name"]')?.textContent.trim();
+    const heading = document.querySelector('h1[itemprop*="name"]') ?? document.querySelector("main [data-id] h1");
+    const title = heading?.textContent.trim();
     if (!title) return { error: "Не найдено название. Дождись загрузки карточки." };
 
-    const links = () => [...document.querySelectorAll('div.view-list.bordered a[href*="/catalog/item/"]')];
-    const button = document.querySelector('div[id*="view-list-button"]');
+    const order = 'main button[data-hotkey-id="viewingOrder"]';
+    const modern = document.querySelector(order);
+    const button = modern ?? document.querySelector('div[id*="view-list-button"]');
+    const list = modern ? order + " + * section ol > li" : "div.view-list.bordered";
+    const links = () => [...document.querySelectorAll(list + ' a[href*="/catalog/item/"]')];
     let items = links();
     if (!items.length && (button || document.querySelector("div.view-list.bordered"))) {
         button?.click();

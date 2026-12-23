@@ -1,6 +1,6 @@
 function catalogKey(url) {
     if (typeof url !== "string") return null;
-    const match = /^https:\/\/(?:old\.yummy-?ani\.me|site\.yummyani\.me)\/catalog\/item\/([^/?#\s"'<>\\]+)\/?(?:[?#].*)?$/i.exec(url);
+    const match = /^https:\/\/(?:old\.yummy-?ani|(?:site|ru)\.yummyani)\.me\/catalog\/item\/([^/?#\s"'<>\\]+)\/?(?:[?#].*)?$/i.exec(url);
     if (!match) return null;
 
     try {

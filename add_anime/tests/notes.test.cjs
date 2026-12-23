@@ -63,7 +63,8 @@ test("refuses ambiguous matches and unrelated notes with the same filename", () 
 });
 
 test("rejects unsafe URLs, empty lists and invalid filenames", () => {
-    for (const url of ["https://old.yummyani.me.evil.org/catalog/item/a", first + "/../test", "javascript:void(0)"]) {
+    for (const url of ["https://old.yummyani.me.evil.org/catalog/item/a", "https://ru.yummyani.me.evil.org/catalog/item/a",
+        "https://ru.yummyani.me/catalog/collection/a", first + "/../test", "javascript:void(0)"]) {
         assert.throws(() => planUpdate({ ...series, url }, []));
         assert.throws(() => planUpdate({ ...series, seasons: [{ title: "A", url }] }, []));
     }
