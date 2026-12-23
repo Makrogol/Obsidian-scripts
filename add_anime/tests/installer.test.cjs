@@ -95,9 +95,13 @@ test("the packaged host installs without Node on PATH, updates and preserves the
     assert.equal(send({ action: "updateHelper", version: "1.1.9" }).helperVersion, manifest.version);
     assert.throws(install);
     assert.equal(send({ action: "getVault" }).helperVersion, manifest.version);
-    page.seasons.push({ title: "Второй", url: url + "-2" });
+    page.url = "https://ru.yummyani.me/catalog/item/test";
+    page.seasons[0].url = page.url;
+    page.seasons.push({ title: "Второй", url: page.url + "-2" });
     assert.equal(send(page).status, "updated");
     assert.equal(send(page).status, "exists");
-    assert.ok(fs.readFileSync(note, "utf8").startsWith(original));
+    const updated = fs.readFileSync(note, "utf8");
+    assert.ok(updated.startsWith(original));
+    assert.ok(updated.includes('href="' + page.url + '-2"'));
     assert.deepEqual(fs.readdirSync(path.dirname(note)), ["Тест.md"]);
 });
